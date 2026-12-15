@@ -34,11 +34,13 @@ class BaseModels(ABC):
         return self.__class__.__name__
 
     @abstractmethod
-    def save(self, filename: str | Path) -> Path:
+    def save(self, filename: str | Path, *, sign: bool = True) -> Path:
         """Save model to disk.
 
         Args:
             filename: File path where model should be saved.
+            sign: Write a GPG signature next to the file (see
+                ``ThreeWToolkit.signing``).
 
         Returns:
             Path to the saved model file.
@@ -47,11 +49,15 @@ class BaseModels(ABC):
 
     @classmethod
     @abstractmethod
-    def load(cls, filename: str | Path) -> "BaseModels":
-        """Load model from disk.
+    def load(
+        cls, filename: str | Path, *, verify_signature: bool = True
+    ) -> "BaseModels":
+        """Load model from disk, verifying its signature first.
 
         Args:
             filename: File path from which to load model.
+            verify_signature: Check the signature before unpickling.
+                Set to False only for files whose origin you trust.
 
         Returns:
             Loaded model instance.

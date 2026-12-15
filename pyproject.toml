@@ -37,7 +37,11 @@ dependencies = [
     "requests>=2.31,<3",
     "dtaidistance>=2.3",
     "joblib>=1.0",
+    "python-gnupg>=0.5",
 ]
+
+[project.scripts]
+threew-keys = "ThreeWToolkit.keys_cli:main"
 
 [project.urls]
 Homepage = "https://github.com/petrobras/3W"

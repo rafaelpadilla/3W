@@ -1,7 +1,6 @@
 """Tests for MLP model and MLPConfig."""
 
 from pydantic import ValidationError
-from pathlib import Path
 import pytest
 import torch
 from torch import nn
@@ -140,23 +139,20 @@ class TestMLP:
         assert len(params) > 0
         assert all(isinstance(p, torch.nn.Parameter) for p in params)
 
-    def test_save_and_load(self, basic_config):
+    def test_save_and_load(self, basic_config, tmp_path):
         """Model should save and load correctly."""
 
         model = MLP(basic_config)
         x = torch.randn(4, 100)
         original_output = model(x)
 
-        filename = "test_mlp_save_load.pth"
+        filename = tmp_path / "test_mlp_save_load.pth"
         model.save(filename)
 
         new_model = MLP.load(filename)
 
         loaded_output = new_model(x)
         torch.testing.assert_close(original_output, loaded_output)
-
-        # Cleanup
-        Path(filename).unlink(missing_ok=True)
 
     def test_layer_structure(self, basic_config):
         """Layers should match config specification."""

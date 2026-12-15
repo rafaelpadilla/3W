@@ -55,6 +55,7 @@ def _fake_config(**overrides) -> SimpleNamespace:
         "num_folds": None,
         "stratify_by": [],
         "save_results": False,
+        "sign_results": True,
         "experiment_name": "exp",
         "trainer_config": _component_config(MagicMock(name="trainer")),
         "train_dataset_config": _component_config(MagicMock(name="train_ds")),
@@ -85,6 +86,7 @@ class TestPipelineConfig:
         assert config.num_folds is None
         assert config.stratify_by == []
         assert config.save_results is False
+        assert config.sign_results is True
         assert config.experiment_name == "experiment"
         assert config.test_dataset_config is None
         assert config.val_dataset_config is None
@@ -487,7 +489,7 @@ class TestRun:
         pipe.run()
 
         pipe.model_recorder.save_model.assert_called_once_with(
-            pipe.trainer.model, "exp"
+            pipe.trainer.model, "exp", sign=True
         )
         pipe.model_recorder.save_transform.assert_not_called()
 
@@ -500,8 +502,8 @@ class TestRun:
         pipe.run()
 
         pipe.model_recorder.save_transform.assert_called_once_with(
-            pipe.transform, "exp_transform.pkl"
+            pipe.transform, "exp_transform.pkl", sign=True
         )
         pipe.model_recorder.save_model.assert_called_once_with(
-            pipe.trainer.model, "exp"
+            pipe.trainer.model, "exp", sign=True
         )

@@ -73,6 +73,10 @@ class PipelineConfig(BasePipelineConfig):
     save_results: bool = Field(
         default=False, description="Whether to save the trained model after training."
     )
+    sign_results: bool = Field(
+        default=True,
+        description="Whether to GPG-sign saved models and transforms (requires gpg and a signing key).",
+    )
 
     # Experiment settings
     experiment_name: str = Field(
@@ -205,12 +209,16 @@ class Pipeline(BasePipeline):
             if self.transform is not None:
                 logger.info("Saving fitted transform for future use...")
                 transform_path = self.model_recorder.save_transform(
-                    self.transform, self.config.experiment_name + "_transform.pkl"
+                    self.transform,
+                    self.config.experiment_name + "_transform.pkl",
+                    sign=self.config.sign_results,
                 )
                 logger.info("Transform saved to %s", transform_path)
 
             model_path = self.model_recorder.save_model(
-                self.trainer.model, self.config.experiment_name
+                self.trainer.model,
+                self.config.experiment_name,
+                sign=self.config.sign_results,
             )
             logger.info("Model saved to %s", model_path)
 

@@ -11,5 +11,6 @@ Detailed guides on how to use the core components of **ThreeWToolkit**.
    preprocessing
    feature_extraction
    models_and_training
+   model_signing
    evaluation
    reporting

@@ -1,3 +1,6 @@
+import shutil
+import subprocess
+
 import pytest
 import matplotlib
 import pandas as pd
@@ -10,6 +13,38 @@ from ThreeWToolkit.core.dataset_outputs import DatasetOutputs
 @pytest.fixture(autouse=True, scope="session")
 def set_matplotlib_backend():
     matplotlib.use("Agg")
+
+
+GPG_AVAILABLE = shutil.which("gpg") is not None
+requires_gpg = pytest.mark.skipif(not GPG_AVAILABLE, reason="gpg is not installed")
+
+
+@pytest.fixture(autouse=True, scope="session")
+def threew_signing_home(tmp_path_factory):
+    """Isolate the 3W keyring and create a signing key for the session.
+
+    Every test runs with THREEW_HOME in a temporary directory, so the
+    real ~/.3w is never touched. Models saved during tests are signed
+    with the key created here, which is trusted in that home.
+
+    Yields:
+        Fingerprint of the session signing key, or None without gpg.
+    """
+    from ThreeWToolkit.signing import generate_signing_key, gnupg_home
+
+    home = tmp_path_factory.mktemp("threew_home")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("THREEW_HOME", str(home))
+        fingerprint = None
+        if GPG_AVAILABLE:
+            fingerprint = generate_signing_key("3W Tests", "tests@example.com")
+        yield fingerprint
+        if GPG_AVAILABLE:
+            subprocess.run(
+                ["gpgconf", "--homedir", str(gnupg_home()), "--kill", "gpg-agent"],
+                check=False,
+                capture_output=True,
+            )
 
 
 # A helper class to create an object from a dictionary

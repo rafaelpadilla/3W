@@ -9,6 +9,7 @@ import pickle
 from pydantic import Field, PrivateAttr, field_validator, ValidationInfo
 
 from ..core.base_models import ModelsConfig, BaseModels
+from ..signing import read_verified, sign_file
 
 logger = logging.getLogger(__name__)
 
@@ -83,11 +84,12 @@ class SklearnModels(BaseModels):
         """
         return self.model.__class__.__name__
 
-    def save(self, filename: str | Path) -> Path:
+    def save(self, filename: str | Path, *, sign: bool = True) -> Path:
         """Save model to disk.
         Args:
             filename: Path to save the model. Must have .pkl or .pickle extension.\
                     If no extension is provided, .pkl will be used by default.
+            sign: Write a GPG signature next to the file.
         Returns:
             Path to the saved model.
         """
@@ -106,24 +108,28 @@ class SklearnModels(BaseModels):
         with path.open("wb") as f:
             pickle.dump(self, f)
 
+        if sign:
+            sign_file(path)
         return path
 
     @classmethod
-    def load(cls, filename: str | Path) -> "SklearnModels":
-        """Load model from disk.
+    def load(
+        cls, filename: str | Path, *, verify_signature: bool = True
+    ) -> "SklearnModels":
+        """Load model from disk, verifying its signature first.
         Args:
             filename: Path to the saved model.
+            verify_signature: Check the signature before unpickling.
         Returns:
             SklearnModels instance loaded from disk.
         """
-        path = Path(filename)
-        with path.open("rb") as f:
-            obj = pickle.load(f)
-            if not isinstance(obj, cls):
-                raise ValueError(
-                    f"Loaded object is not a SklearnModels instance: {type(obj)}"
-                )
-            return obj
+        data = read_verified(filename, verify_signature=verify_signature)
+        obj = pickle.loads(data)
+        if not isinstance(obj, cls):
+            raise ValueError(
+                f"Loaded object is not a SklearnModels instance: {type(obj)}"
+            )
+        return obj
 
     def get_params(self) -> Mapping[str, object]:
         """Return the parameters of the underlying model.
