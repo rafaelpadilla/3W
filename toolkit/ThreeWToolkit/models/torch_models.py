@@ -1,4 +1,5 @@
 from abc import abstractmethod
+import io
 import logging
 from pathlib import Path
 from pydantic import Field, PrivateAttr
@@ -8,6 +9,7 @@ from torch import nn
 
 
 from ..core.base_models import BaseModels, ParamsT, ModelsConfig
+from ..signing import read_verified, sign_file
 
 logger = logging.getLogger(__name__)
 
@@ -48,11 +50,12 @@ class TorchModelsConfig(ModelsConfig):
 class TorchModels(BaseModels, nn.Module):
     """Base class for PyTorch models."""
 
-    def save(self, filename: str | Path) -> Path:
+    def save(self, filename: str | Path, *, sign: bool = True) -> Path:
         """Save model to disk.
         Args:
             filename: Path to save the model. Must have .pt or .pth extension.\
                     If no extension is provided, .pt will be used by default.
+            sign: Write a GPG signature next to the file.
         Returns:
             Path to the saved model.
         """
@@ -66,19 +69,24 @@ class TorchModels(BaseModels, nn.Module):
                 path,
             )
         torch.save(self, path)
+        if sign:
+            sign_file(path)
         return path
 
     @classmethod
-    def load(cls, filename: str | Path, device="cpu") -> "TorchModels":
-        """Load model from disk.
+    def load(
+        cls, filename: str | Path, device="cpu", *, verify_signature: bool = True
+    ) -> "TorchModels":
+        """Load model from disk, verifying its signature first.
         Args:
             filename: Path to the saved model. Must have .pt or .pth extension.
             device: Device to load the model on (e.g. "cpu" or "cuda"). Default is "cpu".
+            verify_signature: Check the signature before unpickling.
         Returns:
             Loaded TorchModels instance.
         """
-        path = Path(filename)
-        obj = torch.load(path, map_location=device, weights_only=False)
+        data = read_verified(filename, verify_signature=verify_signature)
+        obj = torch.load(io.BytesIO(data), map_location=device, weights_only=False)
         if not isinstance(obj, cls):
             raise ValueError(f"Loaded object is not a TorchModel instance: {type(obj)}")
         return obj
